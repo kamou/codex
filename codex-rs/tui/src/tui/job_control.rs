@@ -176,9 +176,10 @@ impl PreparedResumeAction {
 fn suspend_process() -> Result<()> {
     super::restore()?;
     super::terminal_stderr::pause()?;
-    unsafe {
-        libc::kill(/*pid*/ 0, libc::SIGTSTP)
-    };
+    let rc = unsafe { libc::raise(libc::SIGTSTP) };
+    if rc != 0 {
+        return Err(std::io::Error::last_os_error());
+    }
     // After the process resumes, reapply terminal modes so drawing can continue.
     super::terminal_stderr::resume()?;
     super::set_modes()?;
